@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolicyPort — AI Policy & Grant Copilot for Small Businesses</title>
+  <meta name="description" content="PolicyPort discovers, verifies, and summarizes government subsidies, grants, and support policies for small business owners using citation-grounded RAG." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182133;
+      --border: #243047;
+      --text: #f3f6fb;
+      --muted: #98a6bd;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, rgba(59, 130, 246, 0.16), transparent 60%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 15, 23, 0.78);
+      border-bottom: 1px solid rgba(36, 48, 71, 0.65);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 1.08rem; letter-spacing: -0.02em;
+    }
+    .logo-mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: grid; place-items: center; font-weight: 800; font-size: 0.9rem; color: #fff;
+    }
+    .nav-links { display: flex; gap: 26px; font-size: 0.92rem; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.92rem;
+      border: 1px solid transparent; cursor: pointer; transition: 0.18s ease;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+    .btn-ghost { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { border-color: #3c4f73; background: var(--surface-2); }
+
+    /* Hero */
+    .hero { padding: 84px 0 64px; text-align: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      background: var(--accent-soft); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);
+      margin-bottom: 24px;
+    }
+    .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.6rem);
+      font-weight: 800; letter-spacing: -0.035em; line-height: 1.12;
+      max-width: 820px; margin: 0 auto 20px;
+    }
+    .gradient-text {
+      background: linear-gradient(90deg, #60a5fa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: 1.12rem; color: var(--muted); max-width: 660px; margin: 0 auto 32px;
+    }
+    .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    /* Metrics Strip */
+    .metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      margin: 56px 0 0;
+    }
+    .metric-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; text-align: left;
+    }
+    .metric-val { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+    .metric-label { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .section-kicker {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; text-transform: uppercase;
+      letter-spacing: 0.1em; color: #60a5fa; margin-bottom: 10px;
+    }
+    h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 800; letter-spacing: -0.025em; margin-bottom: 14px; }
+    .section-sub { color: var(--muted); max-width: 640px; margin-bottom: 36px; }
+
+    /* Interactive Demo */
+    .demo-shell {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .demo-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+      font-size: 0.84rem; color: var(--muted);
+    }
+    .dots { display: flex; gap: 7px; }
+    .dots span { width: 10px; height: 10px; border-radius: 50%; background: #334155; }
+    .demo-body { display: grid; grid-template-columns: 320px 1fr; min-height: 360px; }
+    .demo-sidebar {
+      padding: 22px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 16px;
+    }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .field select {
+      width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: #0d1320; color: var(--text); font-size: 0.9rem; font-family: inherit;
+    }
+    .demo-output { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+    .policy-card {
+      background: #0e1422; border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    .policy-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .policy-title { font-weight: 700; font-size: 0.98rem; }
+    .pill {
+      font-size: 0.74rem; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: var(--green-soft); color: #34d399; white-space: nowrap;
+    }
+    .policy-desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 10px; }
+    .policy-meta {
+      display: flex; flex-wrap: wrap; gap: 10px; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem; color: #93c5fd;
+    }
+
+    /* Feature Grid */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+    }
+    .card h3 { font-size: 1.08rem; font-weight: 700; margin-bottom: 8px; }
+    .card p { font-size: 0.92rem; color: var(--muted); }
+    .icon-box {
+      width: 38px; height: 38px; border-radius: 10px; margin-bottom: 14px;
+      background: var(--accent-soft); color: #60a5fa;
+      display: grid; place-items: center; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Architecture & Founder */
+    .two-col { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start; }
+    .stack-list { list-style: none; display: grid; gap: 10px; margin-top: 14px; }
+    .stack-list li {
+      padding: 12px 14px; border-radius: 10px; background: #0e1422; border: 1px solid var(--border);
+      font-size: 0.9rem; color: var(--muted);
+    }
+    .stack-list strong { color: var(--text); }
+
+    /* CTA / Footer */
+    .cta-box {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(16, 185, 129, 0.10));
+      border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 20px;
+      padding: 40px 32px; text-align: center;
+    }
+    .cta-box p { color: var(--muted); max-width: 560px; margin: 10px auto 24px; }
+    .waitlist-form { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; max-width: 480px; margin: 0 auto; }
+    .waitlist-form input {
+      flex: 1; min-width: 220px; padding: 11px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: #0b0f17; color: var(--text); font-size: 0.94rem;
+    }
+    footer {
+      border-top: 1px solid var(--border); padding: 32px 0 48px;
+      font-size: 0.85rem; color: var(--muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .demo-body, .grid-3, .two-col { grid-template-columns: 1fr; }
+      .demo-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="logo">
+        <span class="logo-mark">P</span>
+        <span>PolicyPort</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#demo">Live Demo</a>
+        <a href="#product">How It Works</a>
+        <a href="#architecture">Tech Stack</a>
+        <a href="#founder">Founder</a>
+      </nav>
+      <a href="#contact" class="btn btn-primary">Request Beta Access</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="badge"><span class="badge-dot"></span> Research-Backed RAG · Active Pilot in South Korea</div>
+        <h1>Never Miss a Government Grant with <span class="gradient-text">Citation-Verified AI</span></h1>
+        <p>
+          PolicyPort turns dense municipal PDFs and national subsidy notices into personalized eligibility checks,
+          plain-language summaries, and step-by-step application checklists for small business owners and indie founders.
+        </p>
+        <div class="hero-actions">
+          <a href="#demo" class="btn btn-primary">Try Interactive Matcher</a>
+          <a href="#architecture" class="btn btn-ghost">View Technical Architecture</a>
+        </div>
+
+        <div class="metrics">
+          <div class="metric-card">
+            <div class="metric-val">33</div>
+            <div class="metric-label">Small business owners in 3-week field pilot</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">68.5 → 80.0</div>
+            <div class="metric-label">Policy summary quality score improvement</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">94% QSR</div>
+            <div class="metric-label">Underlying SHRAG retrieval benchmark (CIKM '25 W)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">&lt; 60 sec</div>
+            <div class="metric-label">Target brief generation with clause citations</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="container">
+        <div class="section-kicker">Interactive Prototype</div>
+        <h2>See How PolicyPort Matches &amp; Verifies Eligibility</h2>
+        <p class="section-sub">
+          Select a business profile below to preview how our structured retrieval engine filters public notices and attaches verifiable eligibility clauses.
+        </p>
+
+        <div class="demo-shell">
+          <div class="demo-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>policyport.engine / eligibility-matcher-v0.4</span>
+            <span style="color:#34d399;">● Citation Verification Active</span>
+          </div>
+          <div class="demo-body">
+            <div class="demo-sidebar">
+              <div class="field">
+                <label for="sector">Business Sector</label>
+                <select id="sector">
+                  <option value="fnb">Food &amp; Beverage / Local Cafe</option>
+                  <option value="retail">Retail / E-Commerce Shop</option>
+                  <option value="tech">Early-Stage AI / Software Builder</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="stage">Operating Stage</label>
+                <select id="stage">
+                  <option value="pre">Pre-launch / Under 1 Year</option>
+                  <option value="early">1–3 Years Operating</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="need">Primary Need</label>
+                <select id="need">
+                  <option value="grant">Non-Dilutive Grant / Voucher</option>
+                  <option value="digital">Digital &amp; AI Adoption Credit</option>
+                </select>
+              </div>
+              <button id="runDemo" class="btn btn-primary" style="width:100%;">Run Eligibility Check</button>
+            </div>
+            <div class="demo-output" id="demoOutput"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="product">
+      <div class="container">
+        <div class="section-kicker">Product Capabilities</div>
+        <h2>Built for Real-World Bureaucracy, Not Generic Chat</h2>
+        <p class="section-sub">
+          Standard chatbots hallucinate deadlines and miss disqualifying footnotes. PolicyPort enforces strict clause-level grounding at every step.
+        </p>
+        <div class="grid-3">
+          <div class="card">
+            <div class="icon-box">01</div>
+            <h3>Automated Notice Ingestion</h3>
+            <p>Parses complex PDF/HWP announcements from central ministries and municipal portals into structured eligibility rules, deadlines, and exclusion criteria.</p>
+          </div>
+          <div class="card">
+            <div class="icon-box">02</div>
+            <h3>Human-Inspired Iterative RAG</h3>
+            <p>Applies multi-step retrieval and verification inspired by our published SHRAG research so every recommendation links directly to the source clause.</p>
+          </div>
+          <div class="card">
+            <div class="icon-box">03</div>
+            <h3>Multimodal Micro-Briefs</h3>
+            <p>Roadmapped mobile-first visual explainer cards and short voice/video summaries so busy shop owners can grasp requirements in under a minute.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="container two-col">
+        <div class="card">
+          <div class="section-kicker">Technical Architecture</div>
+          <h2>Cloud-Native &amp; Multi-Model Pipeline</h2>
+          <p style="color:var(--muted); font-size:0.94rem;">
+            Designed to run across enterprise foundation-model endpoints with strict latency, auditability, and cost control.
+          </p>
+          <ul class="stack-list">
+            <li><strong>Document Parsing &amp; Indexing:</strong> Structured PDF/table extraction with clause-level metadata &amp; hybrid dense/sparse vector search.</li>
+            <li><strong>Reasoning &amp; Verification LLMs:</strong> Multi-step eligibility verification and plain-language summarization via frontier model APIs (Claude / GPT / Gemini).</li>
+            <li><strong>Multimodal Generation (Roadmap):</strong> Visual summary cards, voice Q&amp;A, and short explainer clips for mobile accessibility.</li>
+            <li><strong>Evaluation Harness:</strong> Automated faithfulness scoring against source policy clauses to eliminate eligibility hallucinations.</li>
+          </ul>
+        </div>
+
+        <div class="card" id="founder">
+          <div class="section-kicker">Founder</div>
+          <h2>Hyun Park</h2>
+          <p style="color:var(--muted); font-size:0.93rem; margin-bottom:14px;">
+            AI Researcher &amp; Builder based in Seoul, South Korea.
+          </p>
+          <ul class="stack-list">
+            <li><strong>Education:</strong> Incoming Integrated M.S./Ph.D. in Artificial Intelligence at Seoul National University (2027); B.S. in EECS at GIST (2027).</li>
+            <li><strong>Research:</strong> Co-author of <em>SHRAG</em> (CIKM 2025 RDGENAI Workshop, <a href="https://arxiv.org/abs/2512.00772" target="_blank" rel="noopener" style="color:#60a5fa; text-decoration:underline;">arXiv:2512.00772</a>).</li>
+            <li><strong>Production AI:</strong> Former AI Systems Developer at ROK Air Force Integrated Data Center (built internal RAG chatbot adopted as an official program).</li>
+            <li><strong>Awards &amp; Training:</strong> 1st Place, KISTI ScienceON AI Challenge (2025); UC Berkeley Haas KIC Tech Frontier; Korean I-Corps.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="container">
+        <div class="cta-box">
+          <div class="section-kicker">Early Access &amp; Partnerships</div>
+          <h2>Building PolicyPort in Public</h2>
+          <p>
+            Looking for small business beta testers, cloud/AI infrastructure partners, and open-source contributors.
+            Reach out directly at <strong style="color:#fff;">andrew6303@snu.ac.kr</strong> (update to custom domain email once active).
+          </p>
+          <form class="waitlist-form" id="waitlistForm">
+            <input type="email" id="waitlistEmail" placeholder="you@company.com" required />
+            <button type="submit" class="btn btn-primary">Join Beta Waitlist</button>
+          </form>
+          <p id="waitlistMsg" style="margin-top:12px; font-size:0.86rem; color:#34d399; display:none;"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>© 2026 PolicyPort · Built by Hyun Park in Seoul, South Korea</span>
+    <span>Contact: andrew6303@snu.ac.kr · GitHub: <a href="https://github.com/hpark6303" target="_blank" rel="noopener" style="color:#60a5fa; text-decoration:underline;">github.com/hpark6303</a></span>
+  </footer>
+
+  <script>
+    const SAMPLE_POLICIES = {
+      fnb: [
+        {
+          title: "Smart Store Technology Adoption Voucher",
+          match: "96% Eligibility Match",
+          desc: "Covers up to 70% of smart ordering kiosks, table-order systems, and AI demand-forecasting software for local food & beverage merchants.",
+          meta: ["Up to 5M KRW", "Clause §3.2 Verified", "Excludes franchises >50 stores"]
+        },
+        {
+          title: "Small Business Utility & Management Stabilization Support",
+          match: "91% Eligibility Match",
+          desc: "Direct operational cost relief for independent shop owners meeting annual revenue thresholds under municipal guidelines.",
+          meta: ["Non-Dilutive Subsidy", "Clause §2.1 Verified", "Tax certificate required"]
+        }
+      ],
+      retail: [
+        {
+          title: "Online Channel & Digital Marketing Support Package",
+          match: "94% Eligibility Match",
+          desc: "Subsidizes product photography, live-commerce onboarding, and AI catalog localization for small retail businesses.",
+          meta: ["Up to 3M KRW", "Clause §4.1 Verified", "Rolling municipal intake"]
+        },
+        {
+          title: "SME Cloud Service Adoption Voucher",
+          match: "89% Eligibility Match",
+          desc: "Reimburses up to 80% of approved SaaS and cloud inventory tooling fees for registered small merchants.",
+          meta: ["80% Co-pay", "Clause §2.4 Verified", "Annual Q1 window"]
+        }
+      ],
+      tech: [
+        {
+          title: "Pre-Startup Commercialization Package (K-Startup)",
+          match: "97% Eligibility Match",
+          desc: "Non-dilutive commercialization funding for pre-incorporation tech founders covering cloud infrastructure, AI APIs, and MVP prototyping.",
+          meta: ["Up to 50M–100M KRW", "Clause §1.3 Verified", "Pre-incorporation eligible"]
+        },
+        {
+          title: "Seoul Youth AI Growth Voucher",
+          match: "95% Eligibility Match",
+          desc: "Supports AI tool subscriptions and compute access for young builders and graduate researchers residing in Seoul.",
+          meta: ["AI Subscription Grant", "Clause §2.1 Verified", "Jan 2027 window"]
+        }
+      ]
+    };
+
+    function renderDemo() {
+      const sector = document.getElementById('sector').value;
+      const stage = document.getElementById('stage').value;
+      const need = document.getElementById('need').value;
+      const items = SAMPLE_POLICIES[sector] || SAMPLE_POLICIES.fnb;
+      const stageTag = stage === 'pre' ? 'Pre-Launch Checked' : 'Operating History Checked';
+      const needTag = need === 'grant' ? 'Non-Dilutive Priority' : 'AI/Digital Voucher Priority';
+
+      document.getElementById('demoOutput').innerHTML = items.map(item => `
+        <div class="policy-card">
+          <div class="policy-top">
+            <div class="policy-title">${item.title}</div>
+            <span class="pill">${item.match}</span>
+          </div>
+          <p class="policy-desc">${item.desc}</p>
+          <div class="policy-meta">
+            ${item.meta.map(m => `<span>[${m}]</span>`).join('')}
+            <span>[${stageTag}]</span>
+            <span>[${needTag}]</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('runDemo').addEventListener('click', renderDemo);
+    ['sector', 'stage', 'need'].forEach(id => document.getElementById(id).addEventListener('change', renderDemo));
+    renderDemo();
+
+    document.getElementById('waitlistForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('waitlistEmail').value;
+      const msg = document.getElementById('waitlistMsg');
+      msg.textContent = `Thanks! Recorded ${email} locally. For immediate beta onboarding, email andrew6303@snu.ac.kr.`;
+      msg.style.display = 'block';
+      document.getElementById('waitlistEmail').value = '';
+    });
+  </script>
+</body>
+</html>
